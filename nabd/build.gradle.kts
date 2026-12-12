@@ -2,6 +2,8 @@
 // AGP 9 compiles Kotlin itself (built-in Kotlin): no Kotlin Gradle plugin is applied here.
 plugins {
     id("com.android.library")
+    `maven-publish`
+    signing
 }
 
 group = property("GROUP") as String
@@ -29,6 +31,66 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    publishing {
+        singleVariant("release") {
+            withSourcesJar()
+            withJavadocJar()
+        }
+    }
+}
+
+// Maven Central: com.arayya:nabd-android. `publishReleasePublicationToStagingRepository` writes the signed files to
+// build/staging-deploy; the publish workflow (.github/workflows/publish.yml, started by hand) uploads them to the
+// Central Portal as a deployment the owner releases by hand.
+publishing {
+    publications {
+        register<MavenPublication>("release") {
+            artifactId = "nabd-android"
+            afterEvaluate { from(components["release"]) }
+            pom {
+                name.set("Nabd for Android")
+                description.set("Push notifications and delivery receipts for Android apps, from Nabd (trynabd.com).")
+                url.set("https://github.com/arayyamedia/nabd-android")
+                licenses {
+                    license {
+                        name.set("MIT License")
+                        url.set("https://opensource.org/license/mit")
+                        distribution.set("repo")
+                    }
+                }
+                developers {
+                    developer {
+                        id.set("arayya")
+                        name.set("Arayya Media Group")
+                        email.set("info@arayya.net")
+                        organization.set("Arayya Media Group")
+                        organizationUrl.set("https://trynabd.com")
+                    }
+                }
+                scm {
+                    url.set("https://github.com/arayyamedia/nabd-android")
+                    connection.set("scm:git:https://github.com/arayyamedia/nabd-android.git")
+                    developerConnection.set("scm:git:ssh://git@github.com/arayyamedia/nabd-android.git")
+                }
+            }
+        }
+    }
+    repositories {
+        maven {
+            name = "staging"
+            url = uri(layout.buildDirectory.dir("staging-deploy"))
+        }
+    }
+}
+
+// signed only when the key is given (the publish workflow passes it from the repository's secrets)
+val signingKey = providers.environmentVariable("SIGNING_KEY")
+if (signingKey.isPresent) {
+    signing {
+        useInMemoryPgpKeys(signingKey.get(), providers.environmentVariable("SIGNING_PASSWORD").orNull)
+        sign(publishing.publications["release"])
     }
 }
 

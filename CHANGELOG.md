@@ -7,4 +7,5 @@
   and buttons opened once and only from Nabd's own notifications, delivered and opened receipts.
 - Works with google-services.json or with the four Firebase client values passed to `Nabd.start`, and next to an
   app's own FirebaseMessagingService (`Nabd.handleMessage`).
+- On Maven Central as `com.arayya:nabd-android` (sources, javadoc, signed).
 - The same rules as the Flutter and iOS SDKs: the same core tests, plus an end-to-end test against a real Nabd server.

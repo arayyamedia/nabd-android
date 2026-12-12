@@ -129,8 +129,13 @@ object Nabd {
                     "nabd_permission",
                     ActivityResultContracts.RequestPermission(),
                 ) { finishPrompt(p) }
-                prompt = p
-                p.launcher?.launch(Manifest.permission.POST_NOTIFICATIONS)
+                if (p.done) {
+                    // a result kept for this key (from an activity that went away) answered at register: no dialog
+                    p.launcher?.unregister()
+                } else {
+                    prompt = p
+                    p.launcher?.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
             }
         }
     }

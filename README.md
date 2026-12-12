@@ -18,7 +18,7 @@ The full API, every field and every error code: <https://trynabd.com/docs/api-re
 ```kotlin
 // settings.gradle.kts: repositories { google(); mavenCentral() }
 dependencies {
-    implementation("com.arayya.nabd:nabd-android:1.0.0")
+    implementation("com.arayya:nabd-android:1.0.0")
 }
 ```
 
@@ -116,6 +116,13 @@ A message can name a notification channel your app created; otherwise Nabd's def
 
 Privacy: the device secret and Nabd's small store live in `noBackupFilesDir`, so a backup restored on another phone
 never carries this phone's identity.
+
+## What it stores
+
+| Where | What |
+|---|---|
+| `noBackupFilesDir`, its own file | the device secret |
+| `noBackupFilesDir`, one JSON file | Nabd device id, last sent fields, tags and logout waiting to be sent |
 
 ## License
 

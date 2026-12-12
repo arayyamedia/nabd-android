@@ -14,5 +14,5 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Core tests (JVM), release build, lint
-        run: ./gradlew :nabd:testDebugUnitTest :nabd:assembleRelease :nabd:lintRelease --console=plain
+      - name: Core tests (JVM), release build, lint, unsigned Maven files
+        run: ./gradlew :nabd:testDebugUnitTest :nabd:assembleRelease :nabd:lintRelease :nabd:publishReleasePublicationToStagingRepository --console=plain
