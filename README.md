@@ -122,7 +122,7 @@ never carries this phone's identity.
 | Where | What |
 |---|---|
 | `noBackupFilesDir`, its own file | the device secret |
-| `noBackupFilesDir`, one JSON file | Nabd device id, last sent fields, tags and logout waiting to be sent |
+| `noBackupFilesDir`, one JSON file | Nabd device id, last sent fields, tags and logout waiting to be sent; the FCM token; app id, endpoint and the Firebase values you passed; whether the permission was asked; the badge count; one-time open codes of recent notifications |
 
 ## License
 
