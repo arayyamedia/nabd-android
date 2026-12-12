@@ -14,6 +14,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -22,6 +23,7 @@ import org.json.JSONObject
 import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.Executors
+import kotlin.coroutines.Continuation
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.coroutines.suspendCoroutine
@@ -111,21 +113,43 @@ object Nabd {
         fetchToken(ctx)
     }
 
-    /** Shows the system prompt (Android 13+) when it can still be shown. Returns the answer. */
+    /**
+     * Shows the system prompt (Android 13+) when it can still be shown. Returns the answer. If [activity] goes away
+     * while the prompt is up (rotation, theme change, finish), it returns the answer as it stands then; the real one
+     * reaches Nabd with the next sync.
+     */
     suspend fun promptForPermission(activity: ComponentActivity): NabdPermission {
         if (Build.VERSION.SDK_INT < 33 || permission == NabdPermission.GRANTED) return permission
         NabdStore.of(app).set(NabdStore.ASKED, "1")
         return suspendCoroutine { cont ->
             main.post {
-                var key: androidx.activity.result.ActivityResultLauncher<String>? = null
-                key = activity.activityResultRegistry.register("nabd_permission", ActivityResultContracts.RequestPermission()) {
-                    key?.unregister()
-                    sync()
-                    cont.resume(permission)
-                }
-                key.launch(Manifest.permission.POST_NOTIFICATIONS)
+                prompt?.let { finishPrompt(it) } // a second prompt while one is open: answer the first
+                val p = PendingPrompt(activity, cont)
+                p.launcher = activity.activityResultRegistry.register(
+                    "nabd_permission",
+                    ActivityResultContracts.RequestPermission(),
+                ) { finishPrompt(p) }
+                prompt = p
+                p.launcher?.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
+    }
+
+    private class PendingPrompt(val activity: Activity, val cont: Continuation<NabdPermission>) {
+        var launcher: ActivityResultLauncher<String>? = null
+        var done = false
+    }
+
+    /** Main thread only. Answers the caller once and frees the registry key. */
+    private var prompt: PendingPrompt? = null
+
+    private fun finishPrompt(p: PendingPrompt) {
+        if (p.done) return
+        p.done = true
+        p.launcher?.unregister()
+        if (prompt === p) prompt = null
+        sync()
+        p.cont.resume(permission)
     }
 
     /** The current answer, without asking. */
@@ -307,7 +331,10 @@ object Nabd {
         override fun onActivityResumed(a: Activity) {}
         override fun onActivityPaused(a: Activity) {}
         override fun onActivitySaveInstanceState(a: Activity, b: Bundle) {}
-        override fun onActivityDestroyed(a: Activity) {}
+        override fun onActivityDestroyed(a: Activity) {
+            // the prompt's result would go to the next activity, with no callback: answer now
+            prompt?.takeIf { it.activity === a }?.let { finishPrompt(it) }
+        }
     }
 }
 

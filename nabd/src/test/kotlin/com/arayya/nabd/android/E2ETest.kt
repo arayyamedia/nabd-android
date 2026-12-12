@@ -29,7 +29,7 @@ class E2ETest {
         val secret = System.getenv("NABD_E2E_IDENTITY_SECRET")!!
         val phone = FakePhone().apply { token = "e2e-android-" + "x".repeat(40) }
         val log = mutableListOf<String>()
-        fun make() = NabdCore(phone, NabdApi(ep, app), log = { log.add(it) })
+        fun make() = NabdCore(phone, NabdApi(ep!!, app), log = { log.add(it) })
 
         val c = make()
         c.start()
