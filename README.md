@@ -18,7 +18,7 @@ The full API, every field and every error code: <https://trynabd.com/docs/api-re
 ```kotlin
 // settings.gradle.kts: repositories { google(); mavenCentral() }
 dependencies {
-    implementation("com.arayya:nabd-android:1.0.0")
+    implementation("com.arayya:nabd-android:1.0.1")
 }
 ```
 
